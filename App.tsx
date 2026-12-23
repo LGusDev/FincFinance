@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { supabase } from './src/supabase';
 import Login from './src/pages/Login';
 import CriarConta from './src/pages/CriarConta';
@@ -16,17 +17,11 @@ export default function App() {
     });
   }, []);
 
-  if (tela === 'login') {
-    return <Login mudarTela={setTela} />;
-  }
-
-  if (tela === 'criarConta') {
-    return <CriarConta mudarTela={setTela} />;
-  }
-
-  if (tela === 'home') {
-    return <Home mudarTela={setTela} />;
-  }
-
-  return null;
+  return (
+    <SafeAreaProvider>
+      {tela === 'login' && <Login mudarTela={setTela} />}
+      {tela === 'criarConta' && <CriarConta mudarTela={setTela} />}
+      {tela === 'home' && <Home mudarTela={setTela} />}
+    </SafeAreaProvider>
+  );
 }
