@@ -6,7 +6,12 @@ import {
   TouchableOpacity,
   Image,
   StyleSheet,
+  useWindowDimensions,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../supabase';
 
 export default function Login({ mudarTela }: any) {
@@ -14,6 +19,9 @@ export default function Login({ mudarTela }: any) {
   const [senha, setSenha] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [corMensagem, setCorMensagem] = useState('red');
+
+  const { width } = useWindowDimensions();
+  const isMobile = width < 768;
 
   async function fazerLogin() {
     // tenta fazer login no supabase
@@ -34,71 +42,136 @@ export default function Login({ mudarTela }: any) {
   }
 
   return (
-    <View style={styles.fundo}>
-      <Image
-        source={require('../../assets/FundoTelaLogin.png')}
-        style={styles.imagemFundo}
-      />
-
-      {/* Caixa de login */}
-      <View style={styles.caixaLogin}>
-        <Text style={styles.titulo}>Acesse sua conta</Text>
-
-        <Text style={styles.label}>
-          E-mail <Text style={styles.asterisco}>*</Text>
-        </Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Digite o seu e-mail"
-          placeholderTextColor="#9f9f9f"
-          value={email}
-          onChangeText={setEmail}
+    <SafeAreaView style={isMobile ? styles.fundoMobileContainer : styles.fundoDesktopContainer}>
+      {/* Fundo original apenas no Desktop */}
+      {!isMobile && (
+        <Image
+          source={require('../../assets/FundoTelaLogin.png')}
+          style={styles.imagemFundo}
         />
+      )}
 
-        <Text style={styles.label}>
-          Senha <Text style={styles.asterisco}>*</Text>
-        </Text>
-        <TextInput
-          style={[styles.input, { marginBottom: 4 }]}
-          placeholder="Digite sua senha"
-          placeholderTextColor="#9f9f9f"
-          secureTextEntry={true}
-          value={senha}
-          onChangeText={setSenha}
-        />
+      <KeyboardAvoidingView
+        style={{ flex: 1, width: '100%' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={isMobile ? styles.fundoMobile : styles.fundo}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Topo verde curvo e Logo dentro do ScrollView para subirem juntos com o teclado */}
+          {isMobile && (
+            <>
+              <View style={styles.topoVerdeMobile} />
+              <View style={styles.logoWrapper}>
+                <Image
+                  source={require('../../assets/FincFinanceLogoCabecalho.png')}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+              </View>
+            </>
+          )}
 
-        <Text style={styles.esqueciSenha}>Esqueci minha senha</Text>
+          {/* Caixa de login */}
+          <View style={[styles.caixaLogin, isMobile && { marginTop: 20 }]}>
+            <Text style={styles.titulo}>Acesse sua conta</Text>
 
-        <TouchableOpacity style={styles.botaoEntrar} onPress={fazerLogin}>
-          <Text style={styles.textoBotao}>Entrar</Text>
-        </TouchableOpacity>
+            <Text style={styles.label}>
+              E-mail <Text style={styles.asterisco}>*</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o seu e-mail"
+              placeholderTextColor="#9f9f9f"
+              value={email}
+              onChangeText={setEmail}
+            />
 
-        {mensagem !== '' && (
-          <Text style={[styles.mensagem, { color: corMensagem }]}>
-            {mensagem}
-          </Text>
-        )}
+            <Text style={styles.label}>
+              Senha <Text style={styles.asterisco}>*</Text>
+            </Text>
+            <TextInput
+              style={[styles.input, { marginBottom: 4 }]}
+              placeholder="Digite sua senha"
+              placeholderTextColor="#9f9f9f"
+              secureTextEntry={true}
+              value={senha}
+              onChangeText={setSenha}
+            />
 
-        <Text style={styles.criarConta}>
-          Ainda não possui uma conta?{' '}
-          <Text style={styles.link} onPress={() => mudarTela('criarConta')}>
-            Faça o cadastro!
-          </Text>
-        </Text>
-      </View>
-    </View>
+            <Text style={styles.esqueciSenha}>Esqueci minha senha</Text>
+
+            <TouchableOpacity style={styles.botaoEntrar} onPress={fazerLogin}>
+              <Text style={styles.textoBotao}>Entrar</Text>
+            </TouchableOpacity>
+
+            {mensagem !== '' && (
+              <Text style={[styles.mensagem, { color: corMensagem }]}>
+                {mensagem}
+              </Text>
+            )}
+
+            <Text style={styles.criarConta}>
+              Ainda não possui uma conta?{' '}
+              <Text style={styles.link} onPress={() => mudarTela('criarConta')}>
+                Faça o cadastro!
+              </Text>
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  fundo: {
+  fundoDesktopContainer: {
     flex: 1,
-    minHeight: '100vh' as any,
+    width: '100%',
+  },
+  fundoMobileContainer: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: '#eef1f4',
+  },
+  topoVerdeMobile: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 250,
+    backgroundColor: '#00572d',
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+  },
+  logoWrapper: {
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 55,
+    marginBottom: 25,
+    zIndex: 1,
+  },
+  logo: {
+    width: '90%',
+    maxWidth: 340,
+    height: 85,
+  },
+  fundo: {
+    flexGrow: 1,
     width: '100%',
     justifyContent: 'center',
     alignItems: 'flex-end',
     paddingRight: '10%',
     paddingLeft: 20,
+  },
+  fundoMobile: {
+    flexGrow: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
   imagemFundo: {
     position: 'absolute',
@@ -122,6 +195,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 20,
     elevation: 10,
+    zIndex: 2,
   },
   titulo: {
     fontSize: 30,

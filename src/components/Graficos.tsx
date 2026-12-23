@@ -1,18 +1,20 @@
-// Importa o React e o hook useState para guardar qual barra ou fatia foi clicada
 import React, { useState } from 'react';
-// Importa os componentes visuais básicos do React Native (incluindo TouchableOpacity para cliques)
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-// Importa Svg e Path para desenhar as fatias do gráfico de pizza
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-// Componente que recebe a lista de movimentações vindas do banco
 export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
-  // Estado que guarda o texto detalhado quando o usuário clica em uma barra de Ganhos ou Gastos
   const [detalheBarra, setDetalheBarra] = useState('');
-  // Estado que guarda o texto detalhado quando o usuário clica em uma fatia de Despesas
   const [detalhePizza, setDetalhePizza] = useState('');
 
-  // Função auxiliar para formatar números no padrão brasileiro (ex: 1.500,00)
+  const { width } = useWindowDimensions();
+  const isMobile = width < 768;
+
   function formatarReais(valor: number) {
     return valor.toLocaleString('pt-BR', {
       minimumFractionDigits: 2,
@@ -20,17 +22,14 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
     });
   }
 
-  // Lista com as siglas dos 12 meses do ano
   const todosOsMeses = [
     'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
     'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
   ];
 
-  // Pega a data atual do dispositivo
   const dataAtual = new Date();
   const listaUltimos8Meses = [];
 
-  // Gera automaticamente os últimos 8 meses terminando no mês atual
   for (let i = 7; i >= 0; i--) {
     const dataRef = new Date(dataAtual.getFullYear(), dataAtual.getMonth() - i, 1);
     const anoRef = dataRef.getFullYear();
@@ -39,11 +38,10 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
 
     listaUltimos8Meses.push({
       nome: todosOsMeses[mesIndex],
-      prefixo: `${anoRef}-${mesNumero}`, // Ex: "2026-12"
+      prefixo: `${anoRef}-${mesNumero}`,
     });
   }
 
-  // Soma os ganhos (entradas) e gastos (saídas) reais de cada um dos 8 meses
   const dadosMeses = listaUltimos8Meses.map((mesInfo) => {
     const movsMes = movimentacoes.filter(
       (m) => m.data && m.data.startsWith(mesInfo.prefixo)
@@ -60,34 +58,28 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
     return { nome: mesInfo.nome, ganhos, gastos };
   });
 
-  // Descobre o maior valor para calcular a altura proporcional das barras
   const maiorValor = Math.max(
     3500,
     ...dadosMeses.map((d) => Math.max(d.ganhos, d.gastos))
   );
 
-  // Monta o prefixo do mês atual (ex: "2026-12") para filtrar a pizza
   const prefixoMesAtual = `${dataAtual.getFullYear()}-${String(
     dataAtual.getMonth() + 1
   ).padStart(2, '0')}`;
 
-  // Filtra apenas as saídas do mês atual
   const saidas = movimentacoes.filter(
     (m) => m.tipo === 'saida' && m.data && m.data.startsWith(prefixoMesAtual)
   );
   const totalDespesas = saidas.reduce((acc, m) => acc + Number(m.valor), 0);
 
-  // Agrupa os valores somados por categoria
   const mapaCategorias: Record<string, number> = {};
   saidas.forEach((item) => {
     const cat = item.categoria || 'Outros';
     mapaCategorias[cat] = (mapaCategorias[cat] || 0) + Number(item.valor);
   });
 
-  // Paleta de tons de verde
   const coresPizza = ['#008037', '#00b159', '#6ac419', '#7ef213', '#00572d'];
 
-  // Monta a lista de fatias com porcentagem e cor ordenadas da maior para a menor
   const fatiasPizza = Object.entries(mapaCategorias)
     .map(([nome, valor], idx) => ({
       nome,
@@ -97,7 +89,6 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
     }))
     .sort((a, b) => b.valor - a.valor);
 
-  // Calcula o desenho geométrico (arco SVG) de cada fatia da pizza
   function criarCaminhoFatia(
     cx: number,
     cy: number,
@@ -105,7 +96,6 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
     anguloInicio: number,
     anguloFim: number
   ) {
-    // Se uma única categoria for 100% das despesas, desenha um círculo completo
     if (anguloFim - anguloInicio >= 359.9) {
       return `M ${cx} ${cy - raio} A ${raio} ${raio} 0 1 1 ${cx} ${cy + raio} A ${raio} ${raio} 0 1 1 ${cx} ${cy - raio} Z`;
     }
@@ -124,13 +114,13 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
 
   let anguloAcumulado = 0;
   return (
-    // Linha principal com os dois cards de gráficos lado a lado
-    <View style={styles.containerGraficos}>
+    <View style={[styles.containerGraficos, isMobile && styles.containerGraficosMobile]}>
       {/* CARD ESQUERDO: GRÁFICO DE BARRAS CLICÁVEL */}
-      <View style={styles.cardBarras}>
+      <View style={[styles.cardBarras, isMobile && styles.cardMobile]}>
         <View style={styles.topoCard}>
-          <Text style={styles.tituloCard}>Resumo de ganhos e gastos</Text>
-          {/* Mostra o valor exato quando o usuário clica em alguma barra */}
+          <Text style={[styles.tituloCard, isMobile && { fontSize: 16 }]}>
+            Resumo de ganhos e gastos
+          </Text>
           {detalheBarra !== '' && (
             <View style={styles.badgeDetalhe}>
               <Text style={styles.textoDetalhe}>{detalheBarra}</Text>
@@ -138,7 +128,6 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
           )}
         </View>
 
-        {/* Legenda Ganhos e Gastos */}
         <View style={styles.legendaContainer}>
           <View style={styles.legendaItem}>
             <View style={[styles.bolinha, { backgroundColor: '#00572d' }]} />
@@ -150,18 +139,15 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
           </View>
         </View>
 
-        {/* Área do gráfico com escala à esquerda e barras à direita */}
         <View style={styles.areaGraficoBarras}>
-          {/* Escala vertical */}
-          <View style={styles.eixoY}>
+          <View style={[styles.eixoY, isMobile && { paddingRight: 6 }]}>
             {[3500, 3000, 2500, 2000, 1500, 1000, 500, 0].map((num) => (
-              <Text key={num} style={styles.textoEixoY}>
+              <Text key={num} style={[styles.textoEixoY, isMobile && { fontSize: 10 }]}>
                 {num.toLocaleString('pt-BR')}
               </Text>
             ))}
           </View>
 
-          {/* Colunas dos últimos 8 meses */}
           <View style={styles.colunasMeses}>
             {dadosMeses.map((mes) => {
               const alturaGanhos = Math.min(150, (mes.ganhos / maiorValor) * 150);
@@ -169,8 +155,7 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
 
               return (
                 <View key={mes.nome} style={styles.grupoMes}>
-                  <View style={styles.parBarras}>
-                    {/* Barra verde clicável (Ganhos) */}
+                  <View style={[styles.parBarras, isMobile && { gap: 2 }]}>
                     <TouchableOpacity
                       onPress={() =>
                         setDetalheBarra(
@@ -179,10 +164,10 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
                       }
                       style={[
                         styles.barra,
+                        isMobile && styles.barraMobile,
                         { height: Math.max(6, alturaGanhos), backgroundColor: '#00572d' },
                       ]}
                     />
-                    {/* Barra cinza clicável (Gastos) */}
                     <TouchableOpacity
                       onPress={() =>
                         setDetalheBarra(
@@ -191,11 +176,14 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
                       }
                       style={[
                         styles.barra,
+                        isMobile && styles.barraMobile,
                         { height: Math.max(6, alturaGastos), backgroundColor: '#cbd5e1' },
                       ]}
                     />
                   </View>
-                  <Text style={styles.textoMes}>{mes.nome}</Text>
+                  <Text style={[styles.textoMes, isMobile && { fontSize: 10 }]}>
+                    {mes.nome}
+                  </Text>
                 </View>
               );
             })}
@@ -204,10 +192,11 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
       </View>
 
       {/* CARD DIREITO: GRÁFICO DE PIZZA CLICÁVEL */}
-      <View style={styles.cardPizza}>
-        <Text style={styles.tituloCard}>Despesas por categoria</Text>
+      <View style={[styles.cardPizza, isMobile && styles.cardMobile]}>
+        <Text style={[styles.tituloCard, isMobile && { fontSize: 16 }]}>
+          Despesas por categoria
+        </Text>
 
-        {/* Mostra o valor exato da categoria quando clicada */}
         {detalhePizza !== '' && (
           <View style={[styles.badgeDetalhe, { marginBottom: 8 }]}>
             <Text style={styles.textoDetalhe}>{detalhePizza}</Text>
@@ -218,7 +207,6 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
           <Text style={styles.vazioPizza}>Nenhuma despesa este mês.</Text>
         ) : (
           <View style={styles.conteudoPizza}>
-            {/* Desenho circular SVG da pizza com fatias clicáveis */}
             <Svg width={150} height={150} viewBox="0 0 150 150">
               {fatiasPizza.map((fatia) => {
                 const grausFatia = (fatia.porcentagem / 100) * 360;
@@ -248,7 +236,6 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
               })}
             </Svg>
 
-            {/* Rótulos clicáveis com nome da categoria e porcentagem */}
             <View style={styles.listaRotulosPizza}>
               {fatiasPizza.map((fatia) => (
                 <TouchableOpacity
@@ -278,17 +265,22 @@ export default function Graficos({ movimentacoes }: { movimentacoes: any[] }) {
     </View>
   );
 }
-// Estilos dos dois cards de gráficos
 const styles = StyleSheet.create({
   containerGraficos: {
-    flexDirection: 'row', // Alinha os 2 cards lado a lado
-    flexWrap: 'wrap', // Quebra linha em telas pequenas
-    paddingHorizontal: 40, // Mesma margem lateral dos cards superiores
-    marginTop: 24, // Espaço acima
-    gap: 24, // Espaço entre os cards
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 40,
+    marginTop: 24,
+    gap: 24,
+  },
+  containerGraficosMobile: {
+    flexDirection: 'column',
+    paddingHorizontal: 16,
+    marginTop: 16,
+    gap: 14,
   },
   cardBarras: {
-    flex: 2, // Ocupa 2/3 da largura
+    flex: 2,
     minWidth: 320,
     backgroundColor: '#ffffff',
     borderRadius: 12,
@@ -300,7 +292,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   cardPizza: {
-    flex: 1, // Ocupa 1/3 da largura
+    flex: 1,
     minWidth: 280,
     backgroundColor: '#ffffff',
     borderRadius: 12,
@@ -311,8 +303,12 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 6,
   },
+  cardMobile: {
+    minWidth: '100%',
+    padding: 16,
+  },
   topoCard: {
-    flexDirection: 'row', // Título à esquerda e valor clicado à direita
+    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     flexWrap: 'wrap',
@@ -324,7 +320,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#111827',
   },
-  // Caixinha verde clara que exibe o valor exato quando clica na barra ou fatia
   badgeDetalhe: {
     backgroundColor: '#e6f4ea',
     paddingVertical: 4,
@@ -378,7 +373,7 @@ const styles = StyleSheet.create({
   colunasMeses: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     alignItems: 'flex-end',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
@@ -397,6 +392,9 @@ const styles = StyleSheet.create({
     width: 18,
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
+  },
+  barraMobile: {
+    width: 9,
   },
   textoMes: {
     fontSize: 12,
